@@ -64,8 +64,13 @@ bool available(std::string& why) {
     static std::string reason;
     if (known < 0) {
         known = 0;
-        if (!LoadLibraryW(L"nvcuda.dll")) reason = "Firmament paints on an NVIDIA graphics card, and this PC doesn't have one (or its driver).";
-        else if (!LoadLibraryW(L"stable-diffusion.dll")) reason = "stable-diffusion.dll (or the CUDA libraries beside it) is missing: please install Firmament again.";
+#ifdef FIRMAMENT_CUDA
+        if (!LoadLibraryW(L"nvcuda.dll")) reason = "This Firmament paints on an NVIDIA graphics card, and this PC doesn't have one (or its driver).";
+#else
+        // Vulkan: NVIDIA, AMD and Intel cards; it comes with their graphics drivers
+        if (!LoadLibraryW(L"vulkan-1.dll")) reason = "Firmament paints on the graphics card through Vulkan, and this PC has no Vulkan driver: update the graphics driver.";
+#endif
+        else if (!LoadLibraryW(L"stable-diffusion.dll")) reason = "stable-diffusion.dll is missing: please install Firmament again.";
         else known = 1;
     }
     why = reason;

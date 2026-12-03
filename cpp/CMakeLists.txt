@@ -1,16 +1,19 @@
 cmake_minimum_required(VERSION 3.20)
 project(Firmament VERSION 2.1.0 LANGUAGES C CXX)
 # Firmament: 360° skyboxes from a prompt, made on your own graphics card. Part of Atelier.
-# The painting is stable-diffusion.cpp (MIT, ggml, CUDA): build it with -DSD_BUILD_SHARED_LIBS=ON and point SDCPP at
-# its folder (see build.bat). stable-diffusion.dll is delay-loaded, so Firmament opens on any PC and says what it needs.
+# The painting is stable-diffusion.cpp (MIT, ggml): build it with -DSD_BUILD_SHARED_LIBS=ON and point SDCPP at its folder
+# (see build.bat). SDCPP_GPU picks its build: vulkan (default: NVIDIA, AMD and Intel; on an RTX 2060 as fast as CUDA,
+# 2026-12-03) or cuda (NVIDIA only). stable-diffusion.dll is delay-loaded, so Firmament opens on any PC and says what it needs.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
-set(SDCPP "D:/cc/_src/stable-diffusion.cpp" CACHE PATH "stable-diffusion.cpp's folder (with build-cuda/ built)")
-set(SDCPP_BUILD "${SDCPP}/build-cuda" CACHE PATH "its build folder")
+set(SDCPP "D:/cc/_src/stable-diffusion.cpp" CACHE PATH "stable-diffusion.cpp's folder (with build-vulkan/ or build-cuda/ built)")
+set(SDCPP_GPU "vulkan" CACHE STRING "which stable-diffusion.cpp build: vulkan (any GPU) or cuda (NVIDIA)")
+set_property(CACHE SDCPP_GPU PROPERTY STRINGS vulkan cuda)
+set(SDCPP_BUILD "${SDCPP}/build-${SDCPP_GPU}" CACHE PATH "its build folder")
 
 include(FetchContent)
 if(EXISTS ${CMAKE_SOURCE_DIR}/external/imgui-1.90.4/imgui.h)
@@ -44,6 +47,9 @@ add_executable(Firmament WIN32 ${SOURCES})
 target_include_directories(Firmament PRIVATE src ${STB_DIR} ${SDCPP}/include)
 target_link_libraries(Firmament PRIVATE imgui ${SDCPP_BUILD}/stable-diffusion.lib)
 target_compile_definitions(Firmament PRIVATE FIRMAMENT_VERSION="${PROJECT_VERSION}")
+if(SDCPP_GPU STREQUAL "cuda")
+    target_compile_definitions(Firmament PRIVATE FIRMAMENT_CUDA=1)
+endif()
 if(WIN32)
     target_link_libraries(Firmament PRIVATE winhttp delayimp)
     target_link_options(Firmament PRIVATE /DELAYLOAD:stable-diffusion.dll)

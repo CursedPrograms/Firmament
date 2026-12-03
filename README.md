@@ -66,7 +66,7 @@ and the original **web app** on ComfyUI that opens on your phone too. Part of
 | **System** | Windows 10 or 11, 64-bit |
 | **Processor** | any 64-bit processor |
 | **Memory** | 16 GB RAM (32 GB recommended), with a page file of 16 GB or more |
-| **Graphics** | an NVIDIA card with 6 GB or more (CUDA), e.g. an RTX 2060 |
+| **Graphics** | a graphics card with 6 GB or more: NVIDIA or AMD (the C++ app paints through Vulkan), e.g. an RTX 2060 or RX 6800 |
 | **Disk** | about 13 GB: 1 GB for the app and 12 GB for the models |
 | **Web app** | the same card, plus Python 3.12 and ComfyUI (set up for you) |
 
@@ -75,11 +75,12 @@ and the original **web app** on ComfyUI that opens on your phone too. Part of
 Download **Firmament-win64.zip** from [Releases](https://github.com/CursedPrograms/Firmament/releases), unzip it anywhere
 and run `Firmament.exe` (or `install.bat` for Start menu and Desktop shortcuts), or get it through the
 [Atelier launcher](https://github.com/CursedPrograms/Atelier). The first time, open the **Models** tab and press
-**Get the models** (about 12 GB; downloads carry on where they stopped). It needs an NVIDIA graphics card; on an
-RTX 2060 (6 GB) a 1024 x 512 draft takes one to five minutes.
+**Get the models** (about 12 GB; downloads carry on where they stopped). It paints on NVIDIA and AMD graphics cards
+alike, through Vulkan; on an RTX 2060 (6 GB) a 1024 x 512 draft at 8 steps takes about half a minute once the models
+are loaded (measured 2026-12-03: 33 s through Vulkan, 39 s through CUDA, the same picture).
 
 - **The same skies, without Python:** Krea 2 Turbo and the 360° LoRA run by
-  [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (CUDA), the model kept loaded between skies, the
+  [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (Vulkan: NVIDIA and AMD), the model kept loaded between skies, the
   left and right edges joined as it paints, so a seam is rare.
 - **Every setting a slider:** size, steps, guidance, the LoRA's strength, shift, sampler and schedule; lock the seed to
   try small changes to the words.
@@ -89,9 +90,10 @@ RTX 2060 (6 GB) a 1024 x 512 draft takes one to five minutes.
 - Skies are kept in `Pictures\Firmament` (or `Firmament` in your user folder when Windows guards Pictures), each with
   a text file of how it was made.
 
-Build it: Visual Studio 2022, CMake, the CUDA 12 toolkit, and stable-diffusion.cpp built as a shared library with CUDA
-(`cmake -DSD_CUDA=ON -DSD_BUILD_SHARED_LIBS=ON -DCMAKE_CUDA_RUNTIME_LIBRARY=Shared`), then `cpp\build.bat` with `SDCPP`
-pointing at it. The code is in `cpp/src/`: `engine.cpp` (stable-diffusion.cpp), `pano.cpp` (the panorama maths, ported
+Build it: Visual Studio 2022, CMake, the [Vulkan SDK](https://vulkan.lunarg.com), and stable-diffusion.cpp built as a
+shared library in its `build-vulkan` folder (`cmake -B build-vulkan -DSD_VULKAN=ON -DSD_BUILD_SHARED_LIBS=ON`), then
+`cpp\build.bat` with `SDCPP` pointing at it. `cpp\build.bat cuda` makes an NVIDIA-only build from `build-cuda`
+(`-DSD_CUDA=ON -DCMAKE_CUDA_RUNTIME_LIBRARY=Shared`, plus the CUDA 12 toolkit). The code is in `cpp/src/`: `engine.cpp` (stable-diffusion.cpp), `pano.cpp` (the panorama maths, ported
 from `firmament/skybox.py`), `viewer.cpp` (the 360° view), `gui.cpp` (the window), `splash.cpp`.
 
 ## The web app: setup
